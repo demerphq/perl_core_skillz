@@ -196,13 +196,16 @@ Use the shared cardinal or ordinal rule helper rather than choosing English
 `plural_rules` registry of C expressions. Each language under `languages`
 selects its `cardinal` and `ordinal` rule by name. Regeneration validates
 references, rule kinds, and categories, then emits shared rule macros,
-per-language aliases, and combined dispatch macros in `perldiag_data.inc`.
+per-language aliases and dispatch macros within each generated catalog.
+Only permanent English is compiled through `perldiag_data.inc`; the other
+catalogs belong to their `XPerl::DiagPack::XX` XS modules.
 Fixed C API bodies remain in `pp_ctl.c`, registered in `embed.fnc`.
 Both C helpers take a language and a `UV n`, return a category string, and
-return NULL for an unknown language. The experimental builtins
+return NULL for an unknown or unloaded language. The experimental builtins
 `cardinal_plural_form($language, $n)` and
 `ordinal_plural_form($language, $n)` expose them for testing and return undef
-for an unknown language. No fractional counts are supported.
+for an unknown or unloaded language. English is always available. These
+queries do not load packs. No fractional counts are supported.
 
 These functions only calculate categories. Selector matching also supports
 exact-number cases, wildcard cases, and language fallback. Exact-number config

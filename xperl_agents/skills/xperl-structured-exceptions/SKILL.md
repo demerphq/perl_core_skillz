@@ -198,12 +198,19 @@ journal is development data, not a stable propagation-history API.
 
 `${^DIAG_RENDER}` controls exception stringification at render time. Startup
 initializes it from `PERL_DIAG_RENDER`, defaulting to `auto:legacy`. Assignments
-and `local` affect existing caught exceptions as well as newly delivered ones.
+and `local` affect unscoped caught exceptions as well as newly delivered ones.
+A diagnostic captured under the provisional `diagpack` pragma retains its
+static engine choice during implicit rendering. An explicit render language
+overrides captured choices throughout the tree.
 Text modes are `language:legacy` and `language:annotated`. A bare language
 selects legacy text: `de` means `de:legacy`, and `auto` means `auto:legacy`.
 `auto` chooses the
 first nonempty `LC_ALL`, `LC_MESSAGES`, or `LANG` environment setting and uses
-its language prefix. Missing translations fall back to English. This locale
+its language prefix. Startup can load the selected pack, while later render
+operations use registered capabilities only. Requiring a pack registers it
+without selecting it; `use XPerl::DiagPack qw(all)` loads installed packs.
+Missing translations fall back through registered English to permanent
+English. This locale
 choice is separate from detecting terminal encoding or respecting IO layers.
 
 The optional third setting component is `JSON` or `Dumper`, such as
