@@ -29,8 +29,10 @@ site is in a different subsystem.
 For a renderer-owned summary or context wrapper, use `emit.api => 'RENDER'`.
 It generates `PERL_FORMAT_<CODE>(language, values)` and shares the ordinary
 catalog validation, selectors, translations, and English fallback. It does
-not create or deliver a diagnostic. Pass an AV of display strings followed
-by selector-only strings in metadata order. Keep the original diagnostic
+not create or deliver a diagnostic. Pass an AV containing all retained values
+in `message.args` declaration order, including selector-only sources. Preserve
+native enum IDs and unsigned counts as integers. Each language selects its
+displayed parameters from this fixed source list. Keep the original diagnostic
 records when formatting a group.
 
 ## Add or reuse the definition
@@ -65,9 +67,10 @@ diagnostics => {
 
 `message.args` defines named diagnostic arguments. An argument can be built
 from one or more macro inputs and can serve as a selector, a template value,
-or both. Selector-only arguments need not appear in the rendered parameter
-list. `emit.args` describes extra inputs required by the delivery API, such
-as the SV encoding flags passed to `yyerror_pv`. Use no `emit.args` when plain
+or both. All semantic arguments remain in the stored parameter list in
+declaration order, including selector-only arguments. Templates display only
+the parameters they reference. `emit.args` describes extra inputs required by
+the delivery API, such as the SV encoding flags passed to `yyerror_pv`. Use no `emit.args` when plain
 `yyerror` is sufficient.
 
 Every parser delivery declares `emit.parser_action`. Use `collect` for ordinary
@@ -121,9 +124,9 @@ message => {
 
 When several macro inputs together form one semantic message parameter, use
 `pass => 'sv_setpvf'` with a complete format string in `format_str`. The
-generator formats the inputs into the reusable template AV slot, then copies
-that value into the structured diagnostic parameter. Use `sv_catpvf` when the
-generated code should append formatted text. An optional `utf8_input` names an
+generator formats the inputs into the structured parameter's value SV.
+It does not build a separate template-argument AV during capture. Use
+`sv_catpvf` when the generated code should append formatted text. An optional `utf8_input` names an
 integer input whose true value marks the composed string as UTF-8. Keep the
 structured parameter named for its meaning, such as `var_name`, rather than
 exposing implementation pieces such as `sigil` and `name` separately.
