@@ -40,7 +40,7 @@ asks for a different approach.
 Repository-specific skill files live in `skills/`. Read the relevant
 skill before editing the associated subsystem.
 
-The canonical skills live in the sibling `perl` checkout. From the
+The canonical skills live in the sibling `xperl` checkout. From the
 `perl_core_skillz` repository root, run `./sync-agent-skills --check` to verify
 this mirror, or use `./sync-agent-skills --sync` to update it. Use
 `--from-mirror` to reverse the direction after reviewing mirror changes or

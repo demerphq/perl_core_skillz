@@ -7,7 +7,7 @@ Repository-specific skill files are located in `skills/`. Read the relevant
 referenced files as needed.
 
 The `skills` tree is the legacy mirror of the canonical skill source in
-`../../perl/.agents/skills`. There is no separate `.claude/skills` mirror in
+`../../xperl/.agents/skills`. There is no separate `.claude/skills` mirror in
 this repository.
 
 ## Companion instructions

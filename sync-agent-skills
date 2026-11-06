@@ -72,7 +72,7 @@ my $mirror_root = abs_path($mirror_dir)
     or die "cannot resolve perl_core_skillz checkout\n";
 my $perl_root = $args[0]
     || $ENV{PERL_ROOT}
-    || File::Spec->catdir($mirror_root, File::Spec->updir(), 'perl');
+    || File::Spec->catdir($mirror_root, File::Spec->updir(), 'xperl');
 $perl_root = abs_path($perl_root) if -d $perl_root;
 die "Perl checkout not found: $perl_root\n" unless -d $perl_root;
 
@@ -181,7 +181,7 @@ PERL_AGENTS
 Repository-specific skill files live in `skills/`. Read the relevant
 skill before editing the associated subsystem.
 
-The canonical skills live in the sibling `perl` checkout. From the
+The canonical skills live in the sibling `xperl` checkout. From the
 `perl_core_skillz` repository root, run `./sync-agent-skills --check` to verify
 this mirror, or use `./sync-agent-skills --sync` to update it. Use
 `--from-mirror` to reverse the direction after reviewing mirror changes or
@@ -211,7 +211,7 @@ Repository-specific skill files are located in `skills/`. Read the relevant
 referenced files as needed.
 
 The `skills` tree is the legacy mirror of the canonical skill source in
-`../../perl/.agents/skills`. There is no separate `.claude/skills` mirror in
+`../../xperl/.agents/skills`. There is no separate `.claude/skills` mirror in
 this repository.
 
 MIRROR_CLAUDE

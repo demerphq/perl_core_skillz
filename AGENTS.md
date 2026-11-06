@@ -48,7 +48,7 @@ Generic Perl core skills live in `perl_agents/skills/`. XPerl-specific skills li
 in `xperl_agents/skills/` and supplement the generic package for XPerl work.
 Use only the generic package for ordinary Perl checkouts.
 
-The canonical core skills live in the sibling `perl/.agents/skills/` tree. Make
+The canonical core skills live in the sibling `xperl/.agents/skills/` tree. Make
 substantive changes there first. Run `./sync-agent-skills --sync` here for
 generic guidance, or add `--xperl` to include the XPerl package. Verify with
 `--check` and the same scope. Use `--from-mirror` only after reviewing mirror
