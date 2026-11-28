@@ -226,6 +226,35 @@ small wrapper pragma that enables the feature and imports the builtins
 together; keep the underlying feature and builtin mechanisms independently
 usable.
 
+## XPerl exception handling
+
+On XPerl branches, integrate new errors and warnings with the existing
+structured exception framework. Use `XPerl::Diagnostic` subclasses in the
+appropriate hierarchy and deliver them in a canonical `XPerl::Exception`.
+Do not introduce standalone blessed error objects or a parallel exception
+hierarchy for a feature or library.
+
+Before adding an error path, read the `xperl-structured-exceptions` and
+`xperl-structured-diagnostics` skills. Reuse existing diagnostic definitions
+and construction helpers. New conditions need catalog entries with named,
+typed parameters. Keep message templates in the catalog. If a suitable
+construction or propagation helper is missing, extend the framework rather
+than assembling its private object layout at the call site.
+
+Preserve the original diagnostics, source locations and captured stack when
+propagating a failure. Do not stringify the exception and reconstruct it from
+that text. When several operations share a cause, give each operation its
+own context without changing an exception another operation has observed.
+Keep OS errors, resolver codes and partial progress as diagnostic parameters.
+
+Core-owned diagnostics belong in `diag_conf.pl`. Keep the public module
+catalog's reserved-namespace checks. Test canonical delivery, hooks and
+structured inspection as well as the readable message. Preserve the existing
+compatibility behavior for references explicitly thrown by user code.
+
+These requirements are specific to XPerl. Do not impose its exception APIs
+on Perl5 branches or portable upstream CPAN code.
+
 ## Companion instructions
 
 `CLAUDE.md` is a concise pointer to this file and should not contain new
