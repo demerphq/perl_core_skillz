@@ -24,15 +24,16 @@ prose, and keep it short.
 
 ## `perl5-upstream`
 
-Commits, pull requests, and p5p discussion for Perl5. Perl5's `AI_POLICY.md`
-limits what an agent may write there. Follow it before anything below.
-
-This voice stays close to `project`, but it is more conservative.
+Commits, pull requests, and p5p discussion for Perl5. This voice stays close
+to `project`, but it is more conservative and low-key.
 
 - Claim only what was verified on Perl5 itself. Name the issue or PR.
 - State compatibility effects and who might notice them.
 - Follow Perl5 conventions such as perldelta wording and subject prefixes.
 - Never mention XPerl or depend on its features or terminology.
+- Keep tooling out of the conversation. Do not add tool banners or
+  generated-with lines. Where Perl5's `AI_POLICY.md` asks for disclosure, say
+  so once, plainly, in the pull request description.
 
 ## `cpan-upstream`
 
