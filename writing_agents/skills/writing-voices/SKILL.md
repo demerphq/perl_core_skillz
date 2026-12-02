@@ -18,9 +18,12 @@ the more public destination.
 
 Commit messages and code comments in the project being worked on, such as
 XPerl or one of its supporting repositories. This is the base style without
-changes. Use `we`
-for deliberate design choices. Explain why first, keep the diff out of the
-prose, and keep it short.
+changes. Use `we` for deliberate design choices. Explain why first, keep the
+diff out of the prose, and keep it short.
+
+XPerl permits AI-assisted contributions, and Perl5's AI policy does not
+apply to it. The aim of this voice is clear writing, not hiding how the work
+was done.
 
 ## `perl5-upstream`
 
