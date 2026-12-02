@@ -28,6 +28,9 @@ both packages corresponds to the canonical skill tree.
 - `perl_agents/` provides generic skills and guidance for the historical layout.
 - `xperl_agents/` provides the XPerl supplement and its scope guidance.
 - `deployed_perl_agents/` provides standalone installed-Perl development skills.
+- `writing_agents/` provides writing skills for commits, comments, documentation
+  and reports in any repository. It is canonical here and outside
+  synchronization.
 - `sync-agent-skills` checks or updates the selected packages.
 
 ## Synchronizing

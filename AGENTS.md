@@ -44,6 +44,11 @@ with its documented package and XS smoke checks. Do not apply Perl core build,
 release, MANIFEST, or synchronization requirements to that package. It has no
 dependency on either of the core packages below.
 
+Writing skills for commit messages, code comments, documentation and reports
+live in `writing_agents/skills/`. They apply to any repository, are canonical
+here, and are outside synchronization. Users install them as personal skills,
+as `writing_agents/README.md` describes.
+
 Generic Perl core skills live in `perl_agents/skills/`. XPerl-specific skills live
 in `xperl_agents/skills/` and supplement the generic package for XPerl work.
 Use only the generic package for ordinary Perl checkouts.
