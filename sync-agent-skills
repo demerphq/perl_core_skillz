@@ -201,9 +201,9 @@ Repository-specific skill files are located in `.agents/skills/`. Read the
 relevant `SKILL.md` file before working on the matching subsystem, and follow
 its referenced files as needed.
 
-The `.agents/skills` tree is canonical. Its legacy mirror is in
-`../perl_core_skillz/perl_agents/skills`; there is no separate
-`.claude/skills` mirror in this repository.
+The `.agents/skills` tree is canonical. `.claude/skills` is a link to it,
+so Claude Code finds the same skills. The legacy mirror is in
+`../perl_core_skillz/perl_agents/skills`.
 
 PERL_CLAUDE
 Repository-specific skill files are located in `skills/`. Read the relevant
@@ -327,6 +327,21 @@ for my $file (qw(AGENTS.md CLAUDE.md)) {
     next if -f $right && slurp($right) eq $data;
     write_file($right, $data, (stat($left))[2] & 07777);
     print "updated $file\n";
+}
+
+# Claude Code finds skills only under .claude/skills. A restored checkout
+# keeps its guidance untracked, so `git clean -dfx` removes the link along
+# with the skills. Recreate the link whenever we restore the skills.
+if ($direction eq 'from-mirror') {
+    my $claude_dir = File::Spec->catdir($perl_root, '.claude');
+    my $link = File::Spec->catfile($claude_dir, 'skills');
+
+    if (!-l $link && !-e $link) {
+        make_path($claude_dir) unless -d $claude_dir;
+        symlink(File::Spec->catdir(File::Spec->updir(), '.agents', 'skills'), $link)
+            or die "symlink $link: $!\n";
+        print "linked .claude/skills\n";
+    }
 }
 
 exit($wrapper_problem ? 1 : 0);
