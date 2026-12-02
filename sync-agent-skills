@@ -45,7 +45,7 @@ for my $arg (@ARGV) {
     elsif ($arg eq '--from-perl' || $arg eq '--from-mirror') {
         usage()
             if defined($direction_seen) && $direction_seen ne $arg;
-        $direction = $arg;
+        $direction = $arg =~ s{^--}{}r;
         $direction_seen = $arg;
     }
     elsif ($arg eq '--prune') {
