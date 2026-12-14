@@ -21,9 +21,7 @@ XPerl or one of its supporting repositories. This is the base style without
 changes. Use `we` for deliberate design choices. Explain why first, keep the
 diff out of the prose, and keep it short.
 
-XPerl permits AI-assisted contributions, and Perl5's AI policy does not
-apply to it. The aim of this voice is clear writing, not hiding how the work
-was done.
+The aim of this voice is clear writing, not hiding how the work was done.
 
 ## `perl5-upstream`
 
@@ -35,8 +33,7 @@ to `project`, but it is more conservative and low-key.
 - Follow Perl5 conventions such as perldelta wording and subject prefixes.
 - Never mention XPerl or depend on its features or terminology.
 - Keep tooling out of the conversation. Do not add tool banners or
-  generated-with lines. Where Perl5's `AI_POLICY.md` asks for disclosure, say
-  so once, plainly, in the pull request description.
+  generated-with lines.
 
 ## `cpan-upstream`
 

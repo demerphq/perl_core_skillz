@@ -9,15 +9,17 @@ asks for a different approach.
 - Keep changes to existing code or infra small, incremental, and reviewable.
 - Prefer self-contained commits that include code, tests, documentation, and
   generated-file updates required by the change.
-- Never put test-related counts in commit messages, including counts of tests,
-  test cases, subtests, assertions, checks, or test files added or run, whether
-  written as digits or words. It is fine to mention adding or updating tests,
-  describe their coverage, or name new test files without counts.
-  Omit routine validation summaries, including passing suites, successful
-  builds, syntax checks, and clean diff checks. Only include those results in
-  the PR description or work report or commit on specific request. Include
-  validation details in a commit message only when they explain the change,
-  a compatibility constraint, or a significant limitation.
+- Keep test counts and routine validation results out of commit messages, as
+  described under Commit messages.
+- Stage a new file with `git add` as soon as you know it belongs in the
+  change, and update `MANIFEST` or `MANIFEST.SKIP` at the same time. Checkouts
+  are routinely cleaned with `git clean -dfx`, which deletes every untracked
+  file, including files hidden by ignore and exclude rules.
+- `planning/` holds working notes and is not shipped. Nothing outside it may
+  read from it or point readers at it, and the build, regeneration, tests and
+  tools must work without the directory. Tools may write reports into it when
+  it exists. Keep tool inputs, shipped documentation and skill material in
+  their own homes. `t/porting/planning.t` enforces this.
 - Make changes to modules maintained on CPAN in their upstream module
   repository. Do not patch the bundled copies under `cpan/` as part of a
   Perl-core change.
@@ -43,6 +45,12 @@ asks for a different approach.
   codebase, not the checkout directory or branch name.
 - Add or update tests for behavior changes, bug fixes, generated-file checks,
   and regression-sensitive refactors.
+- Keep test output clean. A test run must not print warnings or other
+  stray text between the harness result lines, even when every test
+  passes. Treat any such output as a bug, usually a missing
+  `$SIG{__WARN__}` capture or a test that leaks state into a later one.
+  Fix it as soon as you see it, including output that predates your
+  change.
 - Update documentation when behavior, APIs, diagnostics, build behavior,
   release process, or contributor workflow changes.
 - Consider whether `pod/perldelta.pod` needs an entry for user-visible,
@@ -64,6 +72,13 @@ asks for a different approach.
   broad check for documentation, metadata, generated-file, and policy changes;
   for preliminary screening, `TEST_JOBS=N make -jN test_porting` is a
   reasonable parallel form.
+- During sustained development, periodically regenerate, configure and build
+  from clean build products, then run the complete core and Porting suites.
+  Use these checkpoints after substantial integration and before wrapping up
+  a large series. Focused tests must not become the only validation.
+- Record the date, revision, configuration and scope of broad validation in
+  the project plan or work report. Distinguish subsystem runs from complete
+  core and Porting runs when reporting results.
 - Use code archaeology when it helps explain bug reports, surprising behavior,
   compatibility constraints, or old design choices.
 
@@ -79,6 +94,12 @@ the target branch's interpreter. Occasional external helpers are acceptable
 when they save substantial hassle, but do not save Python in the project or
 introduce it as a project dependency. Keep any exceptional scratch helpers
 outside the source tree.
+
+On XPerl branches, use XPerl's own language and library features when they
+fit the task. Check existing framework APIs before adding subsystem wrappers.
+Use canonical exception objects and diagnostic queries, and use XBench and
+XStats for benchmark sampling and analysis. If an API cannot express a real
+requirement, improve the shared framework in a focused change.
 
 ## Project and upstream boundaries
 
@@ -131,6 +152,18 @@ A file changed by XPerl does not by itself establish that XPerl caused a
 bug. Check the relevant code and, where practical, reproduce on Perl5
 `blead` before classifying a failure as inherited or fork-specific.
 
+### Branch names and push destinations
+
+XPerl branches are named `xperl/<topic>` and are pushed only to the `xperl`
+remote. Never push `xperl/main` or any other XPerl branch to the `perl5`
+remote. Perl5 branches may be mirrored to the `xperl` repository, but XPerl
+branches are never mirrored to Perl5.
+
+Port an XPerl fix to Perl5 in a separate worktree started from the commit
+`perl5/blead` names, on a branch named after its contributor, such as
+`yves/<topic>`. Adapt the change there as described below, and push it only
+to the Perl5 destination intended for review.
+
 ### Rules for each project
 
 Shared rules, including Perl tooling, readable code, and explanatory commit
@@ -151,18 +184,42 @@ project. Recheck its wording, dependencies, tests, and upstream destination.
 Do not treat a backport or forward port as a change of project identity for
 the original branch.
 
+### Landing work on `xperl/main`
+
+`xperl/main` keeps a linear history because it is regularly rebased onto
+`blead`. Land a feature branch by rebasing it onto the current `xperl/main`
+and fast-forwarding. Do not create a merge commit. Land independent fixes
+first, so the feature series sits on top of them. Before rewriting a branch
+that someone has reviewed or validated, keep its tip on a `backup/` ref.
+
+A rebase gives every commit a new ID, so an earlier checkpoint no longer
+names the revision being landed. Compare the trees of the validated and the
+landed revisions. When they differ only in documentation, report that
+explicitly. Validate the landed revision again when code differs, and
+before declaring a large integration finished.
+
 ## Commit messages
 
-Use a concise explanatory voice. Start with the purpose and intended
-outcome, then explain the broad change and why it achieves that outcome.
-Give the reason and effect as much attention as the implementation. Keep
-the message as short as the explanation allows. Avoid inventories of facts,
-files, edits, or implementation details. Include detail only when it helps
-a future reader understand a design decision or constraint.
+The reviewer has the diff. Supply the context and reasoning it cannot show.
+Explain why the patch exists, what larger work it belongs to, and why the
+approach was chosen when that matters. Describe the edits only at the
+highest level. Do not narrate the diff or list its implementation details.
+A small patch usually needs only a short paragraph.
 
-Passing tests are expected. Do not report test counts or routine validation
-results in commit messages. Mention added or removed test files and explain
-new coverage at a high level when relevant.
+Write plainly, developer to developer. Prefer natural sentences over dense
+terminology, lists, and repeated colons or semicolons. Review the prose
+separately for accuracy, purpose, and voice.
+
+Passing tests are expected. Never put test-related counts in commit
+messages, including counts of tests, test cases, subtests, assertions,
+checks, or test files, whether written as digits or words. Leave out routine
+validation such as passing suites, successful builds, syntax checks, and
+clean diff checks. Put those results in the PR description or work report.
+Mention tests or coverage only when that helps explain the problem, a
+compatibility constraint, or a notable limit of the patch.
+
+The writing skills in `perl_core_skillz/writing_agents/` describe this style
+in more detail, including voices for Perl5 and other upstream projects.
 
 Compose messages with `git-compose-commit`. Use its structured paragraphs,
 details, lists, tables, or footers when they help tell the narrative, rather
@@ -177,7 +234,8 @@ saved as project tools. Separate logical sections and distinct thoughts
 with whitespace. Avoid dense walls of statements or compressed expressions
 that make control flow difficult to follow. Use section comments or line
 ending comments where they explain purpose, constraints, or a surprising
-step. Do not add comments that merely repeat the code.
+step. A comment should add the reason, assumption, or constraint missing
+from the code. Do not add comments that merely repeat the code.
 
 ## Comment and commit quality
 
@@ -228,6 +286,16 @@ small wrapper pragma that enables the feature and imports the builtins
 together; keep the underlying feature and builtin mechanisms independently
 usable.
 
+## XPerl implementation classes
+
+On XPerl branches, prefer descriptive class and package names without a
+leading underscore. Document implementation classes when that helps someone
+debug the system. Explain their purpose, ownership and important operations,
+and state that direct use is unsupported, the interface is unstable, and
+there are no backward-compatibility guarantees. Private helper subs may use
+a leading underscore. Do not rename upstream CPAN classes to follow this
+convention.
+
 ## XPerl exception handling
 
 On XPerl branches, integrate new errors and warnings with the existing
@@ -243,14 +311,23 @@ typed parameters. Keep message templates in the catalog. If a suitable
 construction or propagation helper is missing, extend the framework rather
 than assembling its private object layout at the call site.
 
+Use `find_diagnostic($code, %params)` and `has_diagnostic` when inspecting a
+known condition. Use `diagnostics` for a depth-first view of the diagnostic
+graph; `contents` contains only immediate children. In framework-owned
+failure paths, inspect the canonical `${^ERROR_OBJ}` rather than adding an
+unnecessary fallback to the legacy `$@` projection.
+
 Preserve the original diagnostics, source locations and captured stack when
 propagating a failure. Do not stringify the exception and reconstruct it from
 that text. When several operations share a cause, give each operation its
 own context without changing an exception another operation has observed.
 Keep OS errors, resolver codes and partial progress as diagnostic parameters.
 
-Core-owned diagnostics belong in `diag_conf.pl`. Keep the public module
-catalog's reserved-namespace checks. Test canonical delivery, hooks and
+Core-owned diagnostics belong in `diag_conf.pl`. Run `make regen` after
+catalog changes so the bundled diagnostic packs are updated with the core
+tables. Refresh the saved class registry with `regen/diag_mapping.pl` when
+class definitions change. Keep the public module catalog's reserved-namespace
+checks. Test canonical delivery, hooks and
 structured inspection as well as the readable message. Preserve the existing
 compatibility behavior for references explicitly thrown by user code.
 
