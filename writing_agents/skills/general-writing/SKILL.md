@@ -32,6 +32,23 @@ inventory. Supply the context, reasoning, or constraint they cannot get
 from reading it. For a small patch, a short paragraph usually suffices.
 Use a longer explanation only when the reasoning needs it.
 
+## Say less, and keep to the facts
+
+Aim for a conversational but minimal style: write it the way you would
+explain it to a colleague at their desk, in as few words as that takes.
+
+- Say it in fewer words when fewer words carry the meaning. Do not add
+  words to sound thorough or impressive.
+- State facts. Leave out emotive and evaluative words such as serious,
+  nasty, elegant, finally, unfortunately and simply.
+- Do not restate what is self-evident, or what the reader gets from the
+  diff or the CI results.
+- Refer only to what the reader can know: the code, the issue tracker and
+  published history. Earlier versions of a branch, review rounds,
+  reviewers, agents and local tools are not part of the record.
+- Check every claim about behaviour by running it before writing it down.
+  When the version matters, say which perls show it.
+
 ## Write like an engineer, not a generator
 
 Text should read as if a careful engineer wrote it for a colleague. Generated
@@ -55,6 +72,7 @@ less. Avoid these:
   every paragraph.
 - Over-precision about trivia and vagueness about the actual decision.
 
-Prefer the details a person would mention: what was surprising, what was
-tried first, what the trade-off cost, and what is still not handled. One
+Prefer the details a person would mention: what was surprising, why the
+obvious alternative was not chosen, what the trade-off cost, and what is
+still not handled. One
 concrete example usually says more than a complete inventory.

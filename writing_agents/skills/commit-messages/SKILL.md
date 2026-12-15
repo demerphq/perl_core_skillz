@@ -1,6 +1,6 @@
 ---
 name: commit-messages
-description: Use when drafting or reviewing a commit subject or body in any repository.
+description: Use when drafting or reviewing a commit subject or body, or a pull request description, in any repository.
 ---
 
 # Commit Message Style
@@ -62,7 +62,7 @@ conclusion.
 
 Omit routine validation summaries from commit messages. Passing test suites,
 successful compiler builds, syntax checks, and clean diff checks belong in
-the PR description or work report. Include validation details only when they
+the work report. Include validation details only when they
 explain the change, a compatibility constraint, or a significant limitation.
 Keep required regeneration instructions and relevant measured results.
 
@@ -73,6 +73,25 @@ added or run either.
 Mention test coverage only when it helps explain the problem or a notable
 limit of the patch. A test added alongside a fix does not require its own
 paragraph just to say it was added.
+
+## Pull request descriptions
+
+A pull request description follows the rules for a commit body. It says
+what the patch is for and why this way of doing it was chosen. Then it
+calls out only the notable details of what changed: a new diagnostic, a
+compatibility effect, a cost, or something a reviewer could easily miss
+in the diff.
+
+Leave out what the reader already has. The commit list, the diff and the
+CI results are on the same page, so do not list the commits, narrate the
+diff, or say that tests were run or passed. Mention tests only when new
+ones were added, and then briefly, as in "adds tests for X, Y and Z" or
+"adds t/re/foo.t, which tests the FOO cases".
+
+A description should not say more when it can say less. Give the problem
+with one reproducer when that is the clearest way to show it. Put known
+remaining problems in a short "Not fixed here" list, each with its issue
+number. End with the `Fixes #NNN` lines.
 
 ## Fixup commits kept for review
 
