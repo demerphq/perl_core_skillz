@@ -22,6 +22,15 @@ Do not use bare `./perl some_script.pl` for project scripts that need core modul
 
 Do not assume this is correct for every platform; check `README.*`, `hints/`, and `Cross/` for platform-specific work.
 
+Build output belongs to the revision that produced it. When an update moves
+or renames an extension or library directory, the new build never visits the
+old directory, so its output stays behind as untracked files. `make distclean`
+misses it too once the tree has moved on. Run `make distclean` before
+switching revisions, or `git clean -dfx` afterwards and then configure and
+build again. The workspace ccache keeps the rebuild cheap. `git clean -dfx`
+deletes every untracked file, so check `git status --ignored` first and stage
+new source files before cleaning.
+
 For the shared `perldev` workspace, keep disposable build and profiling data
 under `./tmp/`, and use the workspace ccache at
 `/home/demerphq/git_tree/perldev/.ccache` (or an equivalent absolute path when
@@ -36,6 +45,40 @@ shell aliases: `make test_harness` for the broad test suite and
 `make test_porting` for the porting checks.  For a faster parallel harness run,
 use the documented form `TEST_JOBS=N make -jN test_harness`; for porting checks,
 use `TEST_JOBS=N make -jN test_porting`.
+
+## Installing a Checkout with perlbrew
+
+Use perlbrew to keep installed builds of a branch, for example one per
+Configure variant, so tools and module installs can be tested against an
+installed interpreter. `perlbrew help install` documents the options. The
+useful ones here are `--as NAME`, `-j N`, `-n` to skip the test suite, and
+`-D`, `-U` and `-A`, which pass through to Configure.
+
+perlbrew builds a git checkout in place, and it only recognizes a checkout
+whose `.git` is a directory. A `git worktree` has a `.git` file, so perlbrew
+rejects it as an unknown installation target. Give each variant its own
+shared clone at the wanted commit instead:
+
+```sh
+git clone -q --shared /path/to/perl /path/to/tmp/src-NAME
+git -C /path/to/tmp/src-NAME checkout -q --detach COMMIT
+CCACHE_DIR=/path/to/perldev/.ccache \
+perlbrew install -j 8 -n -Dcc='ccache gcc' -Dusedevel -DDEBUGGING \
+    --as NAME /path/to/tmp/src-NAME
+```
+
+perlbrew writes its build output to `~/perl5/perlbrew/build.log` and refuses
+to install over an existing name. To rebuild an installed variant with the
+same options, read them from the old install first. `$Config{config_args}`
+holds the Configure arguments and `$Config{git_describe}` the revision:
+
+```sh
+~/perl5/perlbrew/perls/NAME/bin/perl -MConfig \
+    -e 'print "$Config{config_args}\n$Config{git_describe}\n"'
+```
+
+Then remove or move the old install and build it again. Drop the
+`-Dprefix` and `-Aeval:scriptdir` arguments, which perlbrew supplies.
 
 ## Running the Built Perl
 
@@ -88,6 +131,31 @@ Use parallel workers for broad preliminary validation when you want throughput m
 When reproducing or debugging a failure, prefer a single worker so output order and timing are easier to reason about. Run the failing test directly, or use a serial form such as `TEST_JOBS=1 make test_harness TEST_FILES='op/foo.t'`.
 
 Use `make test_harness TEST_ARGS='...'` when you need harness options, and `make test_harness TEST_FILES='...'` when you need a file subset.
+
+To wait for a run started in the background, prefer waiting on its
+process ID or its exit status. A loop that polls `pgrep -f PATTERN`
+matches its own command line, which contains the pattern, and never ends.
+If you must match by name, write the pattern so that it cannot match
+itself, as in `pgrep -f '[a]sync_lexical.t'`.
+
+### Tests for a bug fix
+
+Reviewers want to see a new test fail before the fix. Put the new tests in
+a commit before the fix and mark the ones that fail there as TODO, using
+`local $::TODO = '...'` from `t/test.pl` in a `.t` file, or the `T` flag in
+`t/re/re_tests`. Then each fix commit removes the TODO from the tests it
+fixes. Tests that already pass go in as plain tests. Every commit must pass
+on its own.
+
+- Build the TODO commit and run each affected test file to confirm that
+  the TODO tests fail and nothing else does. Do the same at each fix.
+- Changing what an existing test expects because the fix changes behaviour
+  belongs in the fix commit, not in the TODO commit.
+- Sometimes an early commit in a series breaks a test that a later commit
+  repairs. Fold the repair into the commit it repairs, or mark the test
+  TODO there and say why in the message. Do not leave `fixup!` or
+  `squash!` commits in a pull request. The perl5 check named "Block merge
+  and autosquash commits" rejects them.
 
 ## Regeneration Targets
 

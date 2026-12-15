@@ -12,8 +12,6 @@ Use this guidance when changing exception construction, propagation, warning
 handling, or converting a core error or warning call site. For catalog entries,
 generated macros, and regeneration, also follow
 [`xperl-structured-diagnostics`](../xperl-structured-diagnostics/SKILL.md).
-For the current implementation status and remaining work, consult
-`planning/perl-core-structured-errors.md` in the Perl checkout.
 
 ## The basic model
 
@@ -72,10 +70,13 @@ type. Do not stringify an accumulated exception and later treat that text as
 the canonical state. Stringification is a presentation boundary.
 
 Keep source locations in diagnostics distinct from the exception's
-propagation context. Current exceptions record origin and rethrow sites,
-not full stack traces. A future exception stack would identify where the
-exception was thrown or propagated. It does not identify where each error arose inside
-compiled source. For example, a failed `require` can have propagation context
+propagation context. Exceptions capture Perl stack frames at first delivery
+through the nearest eval or try boundary. Rethrowing preserves that stack.
+The explicit `extend_stack` method appends the handler's current segment.
+Argument summaries contain anonymous type strings and reference metadata,
+never argument values or retained references. Stack capture must not fetch
+magic or invoke overload. The stack does not identify where each error arose
+inside compiled source. For example, a failed `require` can have propagation context
 up to the `require` call and diagnostic locations in the file being compiled.
 Represent both when the scenario needs them, and do not use the exception
 stack as a substitute for compilation locations.
@@ -91,18 +92,20 @@ Exception rendering must walk the live diagnostics array forward and
 re-fetch it for each index. Do not autovivify missing entries or assume the
 array remains the same size or object while a diagnostic is rendered.
 
-Use a diagnostic's ordered `children` for subordinate records that it owns.
+Use a diagnostic's ordered `contents` for subordinate records that it owns.
 Keep sibling entries for independent messages that remain chronological.
 Containment is allowed by default, while Note diagnostics are leaf-only.
-`children`, `child_count`, `append`, `contains`, and `has_errors` are shared
-`DiagGroup` operations. `children` returns immediate references, `append`
+`contents`, `contents_count`, `append`, `contains`, and `has_errors` are shared
+`DiagGroup` operations. `contents` returns immediate references, `append`
 preserves identity, and `contains`/`has_errors` inspect descendants.
-`Diagnostic::derive($children)` returns a new object of the same class and own
-metadata with replacement children, while leaving the source tree unchanged.
+`Diagnostic::derive($contents)` returns a new object of the same class and own
+metadata with replacement contents, while leaving the source tree unchanged.
 It shallowly preserves references inside the diagnostic metadata. `contains`
 includes the receiver and its descendants. `has_errors` includes the
 receiver's own fatal severity/error count and nested fatal diagnostics.
-`Exception->messages` remains the compatibility view of its immediate roots.
+`Exception->contents` and `Diagnostic->contents` return their immediate
+diagnostic references. Both use the `contents` storage key. Diagnostics
+allocate that storage when needed. No `children` or `messages` aliases exist.
 Do not flatten containment when traversing or serializing a nested tree.
 
 Some unmigrated producers still use `light` and `context_follows_index` to
@@ -112,7 +115,7 @@ can own the subordinate records. The link remains a live array index and may
 be invalidated by hook edits, so any remaining consumer must re-fetch and
 validate it after formatting callbacks.
 Structured diagnostic, exception, and delivery-group JSON/Dumper records use
-version 2 schemas. Each diagnostic record carries its ordered `children` list;
+version 2 schemas. Each diagnostic record carries its ordered `contents` list;
 exception and delivery envelopes list only their immediate roots.
 
 ## Migrating string accumulators
@@ -131,6 +134,15 @@ sentence as one text parameter when its semantic parts can be represented
 directly. For example, a locale warning can carry locale type, problematic
 characters, and codeset state as structured values, while the catalog owns
 the sentence and language-specific ordering.
+
+## C exception ownership
+
+Use the generated append macro when constructing a catalogued diagnostic
+in C or XS. Start with `SV *exception = NULL`, append to `&exception`, then
+call `Perl_diag_throw_exception_slot(aTHX_ &exception)` for a fatal error.
+The append machinery can create an already-mortal exception. Do not call
+`sv_2mortal(exception)` again. The throw helper clears the slot and handles
+its ownership through delivery. See `ext/mro/mro.xs` for an existing example.
 
 ## Compatibility interfaces
 
@@ -188,10 +200,11 @@ error batches and their owned context are delivered together.
 Nonfinal textual die-hook arguments include a localized unwind-deferred hint.
 Explicit `print STDERR` in a hook is immediate and is never intercepted.
 
-The private delivery journal retains original diagnostic groups and links
-replacement records for explicit `as_json()` inspection. These originals
-share their diagnostic objects, so sanitization before delivery also applies to the
-journal. Do not copy sensitive values into detached history records. This
+The private `_delivery` journal retains original diagnostic groups and links
+replacement records for direct core debugging. Public `as_json()` output
+omits this internal state. These originals share their diagnostic objects,
+so sanitization before delivery also applies to the journal. Do not copy
+sensitive values into detached history records. This
 journal is development data, not a stable propagation-history API.
 
 ## Rendering controls
