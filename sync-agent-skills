@@ -15,6 +15,7 @@ Usage: ./sync-agent-skills [--check|--sync]
                            [--from-perl|--from-mirror]
                            [--xperl]
                            [--prune] [PERL_ROOT]
+       ./sync-agent-skills [--check|--sync] [--prune] --worktrees
 
 The defaults are --check and --from-perl. The Perl guidance lives in
 PERL_ROOT/AGENTS.md, PERL_ROOT/CLAUDE.md, and PERL_ROOT/.agents/skills; the
@@ -26,6 +27,14 @@ XPerl-specific skills are under xperl_agents and require --xperl.
 --from-mirror  Use the legacy mirror as the source.
 --xperl        Include XPerl skills as well as generic Perl skills.
 --prune        With --sync, remove destination files absent from the source.
+--worktrees    Check or sync, from the mirror, every worktree of the Perl
+               repository whose .gitignore excludes the guidance, as
+               in Perl5 checkouts. --check prints one line per stale
+               tree and --sync names only the trees it changed.
+
+A top-level synced/ directory in a skill tree is ignored. Claude Code
+writes the account's own skills there when a skills directory is used as
+~/.claude/skills.
 USAGE
 }
 
@@ -34,6 +43,7 @@ my $direction = 'from-perl';
 my $direction_seen;
 my $prune = 0;
 my $include_xperl = 0;
+my $worktrees = 0;
 my @args;
 for my $arg (@ARGV) {
     if ($arg eq '--check') {
@@ -54,6 +64,9 @@ for my $arg (@ARGV) {
     elsif ($arg eq '--xperl') {
         $include_xperl = 1;
     }
+    elsif ($arg eq '--worktrees') {
+        $worktrees = 1;
+    }
     elsif ($arg eq '--help' || $arg eq '-h') {
         usage();
     }
@@ -65,6 +78,67 @@ for my $arg (@ARGV) {
     }
 }
 usage() if @args > 1;
+
+# Perl5 ignores AGENTS.md, CLAUDE.md and .agents/, so each Perl5 worktree
+# keeps an untracked copy that goes stale whenever the guidance changes.
+# --worktrees finds every such worktree and runs this script on it from the
+# mirror, so one command checks or refreshes them all.
+sub ignored_guidance_worktrees {
+    my ($repo) = @_;
+    open my $list, '-|', 'git', '-C', $repo, 'worktree', 'list', '--porcelain'
+        or die "git worktree list: $!\n";
+    my @roots = map { /^worktree (.+)/ ? $1 : () } <$list>;
+    close $list or die "git worktree list failed\n";
+
+    # Select by .gitignore rather than by the files on disk, so that a
+    # worktree which never had its guidance restored gets it too. A tracked
+    # AGENTS.md, as on XPerl, is never reported as ignored.
+    return grep {
+        -d $_
+            && system('git', '-C', $_, 'check-ignore', '-q', 'AGENTS.md') == 0
+    } @roots;
+}
+
+sub sync_worktrees {
+    my $repo = $ENV{PERL_ROOT}
+        || File::Spec->catdir(
+            (File::Spec->splitpath(abs_path($0)))[1],
+            File::Spec->updir(), 'xperl',
+        );
+    my @base = ($^X, abs_path($0), "--$mode", '--from-mirror');
+    push @base, '--prune' if $prune;
+
+    my $stale = 0;
+    for my $root (ignored_guidance_worktrees($repo)) {
+        my $cmd = join ' ', map { quotemeta } @base, $root;
+        my @out = qx{$cmd 2>&1};
+        my $failed = $?;
+
+        if ($mode eq 'sync') {
+            print "== $root\n", @out if @out;
+            $stale++ if $failed;
+            next;
+        }
+        next unless $failed;
+
+        my %count;
+        $count{$_}++ for map { /^(missing|different|extra) / ? $1 : () } @out;
+        my $summary = join ', ',
+            map { "$count{$_} $_" } grep { $count{$_} } qw(missing different extra);
+        print "$root: ", $summary ? "$summary\n" : ("\n", @out);
+        $stale++;
+    }
+    print "all untracked worktree guidance is synchronized\n"
+        if $mode eq 'check' && !$stale;
+    exit($stale ? 1 : 0);
+}
+
+if ($worktrees) {
+    usage()
+        if @args || $include_xperl
+        || $direction_seen && $direction ne 'from-mirror';
+    sync_worktrees();
+}
 
 my $script = abs_path($0) or die "cannot resolve $0: $!\n";
 my (undef, $mirror_dir, undef) = File::Spec->splitpath($script);
@@ -91,9 +165,11 @@ die "source skill directory not found: $source\n" unless -d $source;
 sub relative_files {
     my ($root) = @_;
     my @files;
+    my $synced = File::Spec->catdir($root, 'synced');
     find({
         no_chdir => 1,
         wanted => sub {
+            return $File::Find::prune = 1 if $_ eq $synced;
             return unless -f $_;
             push @files, File::Spec->abs2rel($File::Find::name, $root);
         },

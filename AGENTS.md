@@ -59,6 +59,10 @@ generic guidance, or add `--xperl` to include the XPerl package. Verify with
 `--check` and the same scope. Use `--from-mirror` only after reviewing mirror
 changes or when restoring missing guidance to a checkout.
 
+Perl5 worktrees keep untracked copies of the guidance. After a sync, run
+`./sync-agent-skills --check --worktrees` and refresh any stale trees with
+`./sync-agent-skills --sync --worktrees`.
+
 ## Core API design
 
 When adding experimental core functionality, prefer a builtin function over a

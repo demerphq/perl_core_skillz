@@ -75,6 +75,22 @@ Use `--xperl` to maintain them. The checker also recognizes the historical
 Use `--prune` with `--sync` only after reviewing destination-only files.
 Pruning follows the selected scope.
 
+Perl5 ignores the guidance files, so each Perl5 worktree holds an untracked
+copy that drifts as the guidance changes. `--worktrees` checks or restores
+every worktree of the `xperl` repository whose `.gitignore` excludes
+`AGENTS.md`, including those that never had their guidance restored:
+
+```sh
+./sync-agent-skills --check --worktrees
+./sync-agent-skills --sync --worktrees
+```
+
+The check prints one line for each stale tree; the sync names only the trees
+it changed. Worktrees that track their guidance, as on XPerl, are skipped.
+
+A top-level `synced/` directory in a skill tree is ignored. Claude Code puts
+the account's own skills there when a skill tree serves as `~/.claude/skills`.
+
 ## Updating guidance
 
 For deployed-Perl skills, follow the
