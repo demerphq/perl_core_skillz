@@ -102,3 +102,9 @@ For the core mirrors:
    descriptions. Keep general improvements in the generic skills.
 3. Synchronize the appropriate packages and check them in both directions.
 4. Review and commit the mirror changes.
+
+## License
+
+Everything in this repository is under the [MIT No Attribution](LICENSE) license
+(MIT-0). You can use, change and redistribute it without giving credit, also as
+part of a work under Perl's own terms, the Artistic License or the GPL.
