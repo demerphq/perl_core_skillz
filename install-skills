@@ -1,0 +1,93 @@
+#!/usr/bin/env perl
+
+use strict;
+use warnings;
+
+use Cwd qw(abs_path);
+use File::Basename qw(basename dirname);
+use File::Path qw(make_path);
+
+my $tmux_url = 'https://github.com/atomicstack/tmux/tree/yves/integral_mcp';
+
+sub usage {
+    die <<"USAGE";
+Usage: ./install-skills [--tmux|--no-tmux]
+
+Links the skills in writing_agents into the personal skill directory of each
+agent you have, ~/.claude/skills and ~/.codex/skills. Links that are already
+right are left alone, and nothing that this script did not create is replaced.
+
+--tmux     Link the skill in tmux_agents too.
+--no-tmux  Leave it out without asking.
+
+The tmux skill needs a fork of tmux:
+  $tmux_url
+With neither option the script asks about it if the running tmux is that fork.
+USAGE
+}
+
+usage() if @ARGV > 1;
+my $want_tmux;
+if (@ARGV) {
+    $want_tmux = $ARGV[0] eq '--tmux'    ? 1
+               : $ARGV[0] eq '--no-tmux' ? 0
+               :                           usage();
+}
+
+my $root = dirname(abs_path($0));
+my $home = $ENV{HOME};
+die "HOME is not set\n" unless defined $home && length $home;
+
+# What can be checked once is checked here, so that the installed skill does not
+# have to. Only the fork has this option. Without -q an ordinary tmux would complain
+# about it, and without a running server there is no answer at all.
+sub running_tmux_is_the_fork {
+    my $value = qx{tmux show-options -gwqv program-status-stale-after 2>/dev/null};
+    return $? == 0 && defined $value && $value =~ /\S/;
+}
+
+if (!defined $want_tmux) {
+    $want_tmux = 0;
+    if (!running_tmux_is_the_fork()) {
+        print "Skipping the tmux skill, which needs $tmux_url\n";
+    }
+    elsif (!-t STDIN || !-t STDOUT) {
+        print "Skipping the tmux skill. Use --tmux to install it.\n";
+    }
+    else {
+        print "This tmux has agent status. Install the tmux skill too? [y/N] ";
+        my $answer = <STDIN>;
+        $want_tmux = defined $answer && $answer =~ /^\s*y/i ? 1 : 0;
+    }
+}
+
+my @skills = map { glob "\Q$root\E/$_/skills/*/" }
+    'writing_agents', $want_tmux ? 'tmux_agents' : ();
+s{/\z}{} for @skills;
+
+my @agents = grep { -d } map { "$home/$_" } qw(.claude .codex);
+die "Found neither ~/.claude nor ~/.codex\n" unless @agents;
+
+my $refused = 0;
+for my $agent (@agents) {
+    my $dir = "$agent/skills";
+    make_path($dir) unless -d $dir;
+
+    for my $skill (@skills) {
+        my $link = "$dir/" . basename($skill);
+
+        if (-l $link) {
+            my $target = readlink $link;
+            next if $target =~ s{/\z}{}r eq $skill;
+        }
+        if (-l $link || -e $link) {
+            warn "$link exists and is not ours, leaving it alone\n";
+            $refused = 1;
+            next;
+        }
+        symlink($skill, $link) or die "symlink $link: $!\n";
+        print "linked $link\n";
+    }
+}
+
+exit $refused;

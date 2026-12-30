@@ -31,7 +31,12 @@ both packages corresponds to the canonical skill tree.
 - `writing_agents/` provides writing skills for commits, comments, documentation
   and reports in any repository. It is canonical here and outside
   synchronization.
+- `tmux_agents/` provides an optional skill for agents that share a tmux
+  session. It needs a [fork of tmux](tmux_agents/README.md) and is outside
+  synchronization.
 - `sync-agent-skills` checks or updates the selected packages.
+- `install-skills` links the writing skills, and the tmux skill if you want it,
+  into `~/.claude/skills` and `~/.codex/skills`.
 
 ## Synchronizing
 

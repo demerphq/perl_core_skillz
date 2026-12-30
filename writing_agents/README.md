@@ -28,17 +28,7 @@ Read the skill whose description matches the work:
 
 ## Installing
 
-The skills are ordinary agent skill directories. Link them into the personal
-skill directory of each agent you use, for example:
-
-```sh
-for s in "$PWD"/skills/*/; do
-    n=$(basename "$s")
-    ln -sfn "$s" ~/.claude/skills/"$n"
-    ln -sfn "$s" ~/.codex/skills/"$n"
-done
-```
-
-Run this from this directory after creating `~/.claude/skills` and
-`~/.codex/skills`. Links keep the installed skills current with this
-checkout.
+Run `./install-skills` from the root of this repository. It links the skills
+into `~/.claude/skills` and `~/.codex/skills`, for each of the two agents you
+have. Links keep the installed skills current with this checkout. For another
+agent, link the directories under `skills/` into its own skill directory.
